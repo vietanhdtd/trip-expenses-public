@@ -1,0 +1,43 @@
+{
+  "folders": [
+    {
+      "name": "apps",
+      "path": "apps",
+    },
+    {
+      "name": "backend",
+      "path": "backend",
+    },
+    {
+      "name": "github",
+      "path": ".github",
+    },
+  ],
+  "settings": {
+    "workbench.colorCustomizations": {
+      "activityBar.activeBackground": "#1f0b44",
+      "activityBar.background": "#1f0b44",
+      "activityBar.foreground": "#e7e7e7",
+      "activityBar.inactiveForeground": "#e7e7e799",
+      "activityBarBadge.background": "#893f16",
+      "activityBarBadge.foreground": "#e7e7e7",
+      "commandCenter.border": "#e7e7e799",
+      "sash.hoverBorder": "#1f0b44",
+      "statusBar.background": "#0b0418",
+      "statusBar.foreground": "#e7e7e7",
+      "statusBarItem.hoverBackground": "#1f0b44",
+      "statusBarItem.remoteBackground": "#0b0418",
+      "statusBarItem.remoteForeground": "#e7e7e7",
+      "titleBar.activeBackground": "#0b0418",
+      "titleBar.activeForeground": "#e7e7e7",
+      "titleBar.inactiveBackground": "#0b041899",
+      "titleBar.inactiveForeground": "#e7e7e799"
+    },
+    "peacock.color": "#0b0418",
+    "js/ts.tsdk.promptToUseWorkspaceVersion": true,
+    "eslint.workingDirectories": [
+      { "directory": "apps", "changeProcessCWD": true },
+    ],
+    "js/ts.tsdk.path": "apps/node_modules/typescript/lib",
+  },
+}

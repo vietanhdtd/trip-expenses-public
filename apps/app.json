@@ -1,0 +1,48 @@
+{
+  "expo": {
+    "name": "NhiThuChi",
+    "slug": "TripBudget",
+    "scheme": "vietanh.tripbudget",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon/app-icon-all.png",
+    "splash": {
+      "image": "./assets/icon/splash-logo-all.png",
+      "resizeMode": "contain"
+    },
+    "updates": {
+      "fallbackToCacheTimeout": 0
+    },
+    "assetBundlePatterns": ["**/*"],
+    "android": {
+      "icon": "./assets/icon/app-icon-android-legacy.png",
+      "package": "com.vietanh.tripbudget",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/icon/app-icon-android-adaptive-foreground.png",
+        "backgroundImage": "./assets/icon/app-icon-android-adaptive-background.png",
+        "monochromeImage": "./assets/icon/app-icon-android-adaptive-monochrome.png"
+      },
+      "splash": {
+        "image": "./assets/icon/splash-logo-all.png",
+        "resizeMode": "contain"
+      }
+    },
+    "ios": {
+      "icon": "./assets/icon/app-icon-ios.png",
+      "bundleIdentifier": "com.vietanh.tripbudget",
+      "splash": {
+        "image": "./assets/icon/splash-logo-all.png",
+        "resizeMode": "contain"
+      }
+    },
+    "web": {
+      "bundler": "metro"
+    },
+    "plugins": ["expo-localization", ["expo-build-properties"], "expo-font"],
+    "extra": {
+      "eas": {
+        "projectId": "61e1bd43-693b-426f-8761-b8c031ca2ee0"
+      }
+    }
+  }
+}

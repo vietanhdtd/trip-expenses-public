@@ -1,0 +1,130 @@
+name: Deploy Backend
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "backend/**"
+      - ".github/workflows/deploy-backend.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-backend-production
+  cancel-in-progress: false
+
+jobs:
+  deploy-backend:
+    runs-on: self-hosted
+    environment: prod
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+
+      - name: Install backend dependencies
+        run: npm install
+
+      - name: Create production wrangler.toml
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_D1_DATABASE_ID: ${{ secrets.CLOUDFLARE_D1_DATABASE_ID }}
+          CLOUDFLARE_D1_DATABASE_NAME: ${{ vars.CLOUDFLARE_D1_DATABASE_NAME }}
+          CLOUDFLARE_WORKER_NAME: ${{ vars.CLOUDFLARE_WORKER_NAME }}
+          CLOUDFLARE_WORKER_ROUTE_PATTERN: ${{ vars.CLOUDFLARE_WORKER_ROUTE_PATTERN }}
+          CLOUDFLARE_ZONE_NAME: ${{ vars.CLOUDFLARE_ZONE_NAME }}
+          APP_NAME: ${{ vars.APP_NAME }}
+          EXPO_SCHEME: ${{ vars.EXPO_SCHEME }}
+          WEB_APP_URL: ${{ vars.WEB_APP_URL }}
+          BETTER_AUTH_TRUSTED_ORIGINS: ${{ vars.BETTER_AUTH_TRUSTED_ORIGINS }}
+          FILES_PUBLIC_URL: ${{ vars.FILES_PUBLIC_URL }}
+          BETTER_AUTH_URL: ${{ vars.BETTER_AUTH_URL }}
+          RESET_PASSWORD_REDIRECT_URL: ${{ vars.RESET_PASSWORD_REDIRECT_URL }}
+          AUTH_EMAIL_FROM: ${{ vars.AUTH_EMAIL_FROM }}
+        run: |
+          cat > wrangler.toml <<EOF
+          name = "${CLOUDFLARE_WORKER_NAME}"
+          main = "src/index.ts"
+          compatibility_date = "2026-04-29"
+          compatibility_flags = ["nodejs_compat"]
+          account_id = "${CLOUDFLARE_ACCOUNT_ID}"
+
+          [[d1_databases]]
+          binding = "DB"
+          database_name = "${CLOUDFLARE_D1_DATABASE_NAME}"
+          database_id = "${CLOUDFLARE_D1_DATABASE_ID}"
+          migrations_dir = "drizzle/"
+
+          [vars]
+          ENVIRONMENT = "production"
+          APP_NAME = "${APP_NAME:-Trip Budget}"
+          EXPO_SCHEME = "${EXPO_SCHEME:-vietanh.tripbudget://}"
+          WEB_APP_URL = "${WEB_APP_URL}"
+          BETTER_AUTH_TRUSTED_ORIGINS = "${BETTER_AUTH_TRUSTED_ORIGINS}"
+          FILES_PUBLIC_URL = "${FILES_PUBLIC_URL}"
+          BETTER_AUTH_URL = "${BETTER_AUTH_URL}"
+          RESET_PASSWORD_REDIRECT_URL = "${RESET_PASSWORD_REDIRECT_URL}"
+          AUTH_EMAIL_FROM = "${AUTH_EMAIL_FROM}"
+
+          [observability]
+          enabled = true
+          head_sampling_rate = 1
+
+          [observability.logs]
+          enabled = true
+          head_sampling_rate = 1
+          persist = true
+          invocation_logs = true
+
+          [observability.traces]
+          enabled = true
+          persist = true
+          head_sampling_rate = 1
+          EOF
+
+          if [ -n "${CLOUDFLARE_WORKER_ROUTE_PATTERN}" ] && [ -n "${CLOUDFLARE_ZONE_NAME}" ]; then
+            cat >> wrangler.toml <<EOF
+
+          [[routes]]
+          pattern = "${CLOUDFLARE_WORKER_ROUTE_PATTERN}"
+          zone_name = "${CLOUDFLARE_ZONE_NAME}"
+
+          EOF
+          fi
+
+      - name: Compile backend
+        run: npm run compile
+
+      - name: Test backend
+        run: npm run test
+
+      - name: Check D1 migrations are committed
+        run: |
+          if ! compgen -G "drizzle/*.sql" > /dev/null; then
+            echo "::error::No backend/drizzle/*.sql migrations found. Commit Drizzle migrations before deploying."
+            exit 1
+          fi
+
+      - name: Apply remote D1 migrations
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: npm run db:migrate:prod
+
+      - name: Deploy Worker
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: backend
+          command: deploy
+          secrets: |
+            BETTER_AUTH_SECRET
+            RESEND_API_KEY
+        env:
+          BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}

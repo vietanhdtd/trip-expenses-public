@@ -1,0 +1,20 @@
+{
+  "version": "7",
+  "dialect": "sqlite",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "6",
+      "when": 1776932876796,
+      "tag": "0000_hard_ares",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1777195010348,
+      "tag": "0001_daffy_captain_flint",
+      "breakpoints": true
+    }
+  ]
+}

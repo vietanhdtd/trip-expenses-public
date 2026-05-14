@@ -1,0 +1,90 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "apps/**"
+      - "backend/**"
+      - ".github/workflows/ci.yml"
+  push:
+    branches-ignore: [main]
+    paths:
+      - "apps/**"
+      - "backend/**"
+      - ".github/workflows/ci.yml"
+
+permissions:
+  contents: read
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      app: ${{ steps.filter.outputs.app }}
+      backend: ${{ steps.filter.outputs.backend }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            app:
+              - 'apps/**'
+              - '.github/workflows/ci.yml'
+            backend:
+              - 'backend/**'
+              - '.github/workflows/ci.yml'
+
+  app:
+    needs: changes
+    if: needs.changes.outputs.app == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: yarn
+          cache-dependency-path: apps/yarn.lock
+      - name: Enable Corepack
+        run: corepack enable
+      - name: Install backend dependencies 
+        # temp because trpc type import
+        working-directory: backend
+        run: npm install
+      - name: Install app dependencies
+        run: yarn install --frozen-lockfile
+      - name: Compile app
+        run: yarn compile
+      - name: Test app
+        run: yarn test --watch=false
+      - name: Build app web bundle
+        env:
+          EXPO_PUBLIC_BACKEND_BASE_URL: http://localhost:8787
+        run: yarn bundle:web
+
+  backend:
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install backend dependencies
+        run: npm install
+      - name: Compile backend
+        run: npm run compile
+      - name: Test backend
+        run: npm run test
